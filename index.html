@@ -1409,6 +1409,10 @@
         gap: 32px;
       }
 
+      #about {
+        overflow: visible;
+      }
+
       /* Experience Timeline Mobile */
       .experience-timeline::before {
         left: 8px;
@@ -2799,8 +2803,8 @@
     }
 
     .graphic-modal-content {
-      max-width: 90vw;
-      max-height: 90vh;
+      max-width: 190vw;
+      max-height: 190vh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -2813,8 +2817,8 @@
     }
 
     .graphic-modal-image {
-      max-width: 100%;
-      max-height: 75vh;
+      max-width: 100%;      
+      max-height: 100vh;
       object-fit: contain;
       border-radius: 16px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
@@ -3688,6 +3692,7 @@
     </div>
   </div>
 
+
   <!-- Video Editing and Multimedia Section -->
   <section id="video-editing" class="section-white grid-texture-light">
     <div class="container">
@@ -3988,6 +3993,7 @@
     const graphicModalTitle = document.getElementById("graphicModalTitle");
     const graphicModalDesc = document.getElementById("graphicModalDesc");
 
+
     function openGraphicModal(card) {
       const img = card.querySelector(".creative-image-wrap img");
       const title = card.querySelector(".creative-card-info h3");
@@ -4007,6 +4013,8 @@
       document.body.style.overflow = "";
     }
 
+
+
     document.querySelectorAll("#graphic-design .creative-card").forEach((card) => {
       card.addEventListener("click", () => openGraphicModal(card));
     });
@@ -4017,9 +4025,12 @@
       }
     });
 
+
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && graphicModal.classList.contains("active")) {
-        closeGraphicModal();
+      if (event.key === "Escape") {
+        if (graphicModal.classList.contains("active")) {
+          closeGraphicModal();
+        }
       }
     });
 
