@@ -374,6 +374,65 @@
     links: [[b.dataset.link, b.dataset.label]]
   }], 0, b)));
 
+  /* ---------- School coins: flick, spin, tap ---------- */
+  const COLORS = { auf: ["#1f3b9b", "#e6c84c", "#b5122f", "#f4f4f2"], "don-bosco": ["#04245f", "#ffbf0b", "#dd2c2c", "#0a8f43"] };
+  function burst(coin) {
+    if (!motion) return;
+    const cols = COLORS[coin.dataset.school];
+    for (let i = 0; i < 22; i++) {
+      const p = document.createElement("span");
+      p.className = "confetti";
+      p.style.background = cols[i % cols.length];
+      coin.append(p);
+      const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 80;
+      gsap.timeline({ onComplete: () => p.remove() })
+        .fromTo(p, { xPercent: -50, yPercent: -50, scale: .3, rotation: Math.random() * 360 }, { x: Math.cos(a) * r, y: Math.sin(a) * r - 36, scale: 1, rotation: "+=" + (Math.random() * 540 - 270), duration: .55, ease: "power3.out" })
+        .to(p, { y: "+=110", rotation: "+=200", opacity: 0, duration: .75, ease: "power1.in" });
+    }
+  }
+  $$(".coin").forEach((coin) => {
+    const inner = $(".coin-in", coin);
+    for (let z = -3; z <= 3; z++) { const e = document.createElement("i"); e.style.transform = `translateZ(${z}px)`; inner.prepend(e); }
+    let rot = 0, drag = null, block = false;
+    const set = (v) => { rot = v; inner.style.transform = `rotateY(${v}deg)`; };
+    const spin = (to, dur, ease) => {
+      if (!motion) return set(to);
+      const o = { v: rot };
+      gsap.killTweensOf(coin, "spin");
+      coin._tw && coin._tw.kill();
+      coin._tw = gsap.to(o, { v: to, duration: dur, ease, onUpdate: () => set(o.v) });
+    };
+    const snap = (v) => Math.round(v / 180) * 180;
+    coin._greet = () => { spin(snap(rot) + 360, 1.5, "power3.out"); coin.classList.add("shine"); };
+    coin.addEventListener("click", () => {
+      if (block) { block = false; return; }
+      spin(snap(rot) + 540, 1.5, "back.out(1.25)");
+      burst(coin);
+    });
+    coin.addEventListener("pointerdown", (e) => { if (e.button) return; block = false; drag = { x: e.clientX, r: rot, last: e.clientX, t: performance.now(), v: 0, moved: false, id: e.pointerId }; });
+    coin.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.x) < 6) return;
+      if (!drag.moved) { drag.moved = true; coin._tw && coin._tw.kill(); coin.setPointerCapture(e.pointerId); }
+      const now = performance.now();
+      drag.v = drag.v * .5 + ((e.clientX - drag.last) / Math.max(8, now - drag.t)) * .5;
+      drag.last = e.clientX; drag.t = now;
+      set(drag.r + (e.clientX - drag.x) * 1.5);
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        block = true; setTimeout(() => { block = false; }, 60);
+        const throwBy = Math.max(-1800, Math.min(1800, drag.v * 900));
+        spin(snap(rot + throwBy), 1 + Math.min(1.6, Math.abs(throwBy) / 900), "power3.out");
+        if (Math.abs(throwBy) > 500) burst(coin);
+      }
+      drag = null;
+    };
+    coin.addEventListener("pointerup", end);
+    coin.addEventListener("pointercancel", end);
+  });
+
   /* ---------- Copy email ---------- */
   $("#copyMail").addEventListener("click", async (e) => {
     const label = $("span", e.currentTarget);
@@ -389,40 +448,38 @@
      Pick a size from the height available, then use the font's width axis so both words span the hero. */
   const stackQuery = matchMedia("(max-width: 760px), (max-width: 1080px) and (max-aspect-ratio: 1/1)");
   const heroEl = $("#hero"), word = $(".word"), rows = $$(".word .row");
-  const GAP = .21, CAP = .75;
+  const GAP = .24, CAP = .75;
   let lastW = 0, lastH = 0;
   function fitName(force) {
     const W = heroEl.clientWidth, H = innerHeight;
     if (!force && W === lastW && Math.abs(H - lastH) < 130) return; // ignore mobile address bar changes
     lastW = W; lastH = H;
     const stacked = stackQuery.matches;
-    const ratio = (stretch) => {
-      word.style.fontSize = "100px";
-      word.style.fontStretch = stretch + "%";
-      return (rows[0].offsetWidth + rows[1].offsetWidth) / 100 + GAP;
-    };
+    word.style.fontSize = "100px";
+    const em = (row, stretch) => { row.style.fontStretch = stretch + "%"; return row.offsetWidth / 100; };
     const capMax = stacked ? Math.max(110, H * (H < 720 ? .2 : .25)) : Math.max(170, H * .4);
-    const need = W / (capMax / CAP);
-    let lo = 75, hi = 100, r = ratio(lo);
-    let stretch = lo;
-    if (need > r) {
-      for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (ratio(mid) < need) lo = mid; else hi = mid; }
-      stretch = hi;
-      r = ratio(stretch);
-    }
-    const fs = W / r;
+    /* Each word gets exactly half the width, so the gap (and the portrait) sits dead center. */
+    const half = (fs) => (W / fs - GAP) / 2;
+    let fs = capMax / CAP;
+    const narrowest = em(rows[1], 75), widest = em(rows[0], 100);
+    if (half(fs) < narrowest) fs = W / (2 * narrowest + GAP);
+    else if (half(fs) > widest) fs = W / (2 * widest + GAP);
+    const target = half(fs);
+    rows.forEach((row) => {
+      let lo = 75, hi = 100;
+      for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (em(row, mid) < target) lo = mid; else hi = mid; }
+      em(row, lo);
+    });
     word.style.fontSize = fs + "px";
-    word.style.fontStretch = stretch + "%";
     const tall = stacked ? Math.min(1.7, Math.max(1, capMax / (fs * CAP))) : 1;
     heroEl.style.setProperty("--stretch", tall.toFixed(3));
     heroEl.style.setProperty("--cap", (fs * CAP * tall).toFixed(1) + "px");
-    heroEl.style.setProperty("--cx", ((rows[0].offsetWidth + (W - rows[1].offsetWidth)) / 2).toFixed(1) + "px");
   }
   fitName(true);
   addEventListener("resize", () => fitName(false));
   if (document.fonts) document.fonts.load("80px 'League Gothic'").then(() => { fitName(true); if (motion) ScrollTrigger.refresh(); });
 
-  if (!motion) { root.classList.add("ready"); startTyping(); return; }
+  if (!motion) { root.classList.add("ready"); $$(".xp-item").forEach((x) => x.classList.add("lit")); startTyping(); return; }
 
   /* ========== Motion from here down ========== */
   /* Intro */
@@ -456,7 +513,6 @@
   $$(".pic img, .cover img, .gal img").forEach((im) => gsap.fromTo(im, { yPercent: -4 }, { yPercent: 4, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: true } }));
   if (innerWidth > 900) {
     gsap.fromTo(".about-side", { y: 90 }, { y: -60, ease: "none", scrollTrigger: { trigger: ".about", start: "top bottom", end: "bottom top", scrub: .6 } });
-    $$(".xp-when").forEach((w) => gsap.fromTo(w, { y: 70 }, { y: -30, ease: "none", scrollTrigger: { trigger: w.parentElement, start: "top bottom", end: "bottom top", scrub: .5 } }));
   }
   /* Lead paragraph lights up word by word */
   const lede = $(".lede");
@@ -500,6 +556,11 @@
     gsap.fromTo(t, { x: 40 }, { x: 0, ease: "none", scrollTrigger: { trigger: t, start: "top bottom", end: "top 62%", scrub: .6 } });
   });
 
+  /* Timeline: the rail fills with scroll and each coin greets you once */
+  gsap.fromTo(".xp-rail i", { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: ".xp", start: "top 72%", end: "bottom 62%", scrub: .4 } });
+  $$(".xp-item").forEach((it) => ScrollTrigger.create({ trigger: it, start: "top 66%", onEnter: () => it.classList.add("lit"), onLeaveBack: () => it.classList.remove("lit") }));
+  $$(".coin").forEach((coin) => ScrollTrigger.create({ trigger: coin, start: "top 80%", once: true, onEnter: () => coin._greet() }));
+
   /* Reveals */
   function reveal(sel, from, clear = "transform,opacity") {
     const els = $$(sel);
@@ -529,10 +590,9 @@
   });
 
   if (!finePointer) {
-    /* Touch: the hero name breathes, and cards react as they pass the middle of the screen */
-    gsap.to(".word i", { y: -9, duration: 1.5, ease: "sine.inOut", stagger: { each: .12, repeat: -1, yoyo: true }, delay: 2.6 });
+    /* Touch: cards react as they pass the middle of the screen */
     const io = new IntersectionObserver((en) => en.forEach((e) => e.target.classList.toggle("in-focus", e.isIntersecting)), { rootMargin: "-42% 0px -42% 0px" });
-    $$(".tile-in, .video, .cred").forEach((el) => io.observe(el));
+    $$(".tile-in, .video, .cred, .xp .card").forEach((el) => io.observe(el));
     return;
   }
 
@@ -557,20 +617,14 @@
     el.addEventListener("pointerleave", () => gsap.to(el, { rotateX: 0, rotateY: 0, y: 0, duration: .9, ease: "elastic.out(1,.6)", overwrite: "auto" }));
   });
 
-  /* Hero: layers follow the pointer at different depths, letters rise near it */
+  /* Hero: layers follow the pointer at different depths */
   const hero = $("#hero");
   const layers = $$("[data-mouse]").map((el) => ({ d: +el.dataset.mouse, x: gsap.quickTo(el, "x", { duration: .9, ease: "power3" }), y: gsap.quickTo(el, "y", { duration: .9, ease: "power3" }) }));
-  const letters = $$(".word i").map((el) => ({ el, y: gsap.quickTo(el, "y", { duration: .6, ease: "power3" }) }));
   hero.addEventListener("pointermove", (e) => {
     const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5;
     layers.forEach((l) => { l.x(nx * l.d); l.y(ny * l.d * .6); });
-    letters.forEach((l) => {
-      const c = l.el.offsetLeft + l.el.offsetWidth / 2 + hero.offsetLeft;
-      const near = Math.max(0, 1 - Math.abs(e.clientX - c) / 260);
-      l.y(-34 * near * near * (e.clientY < innerHeight * .62 ? 1 : .25));
-    });
   });
-  hero.addEventListener("pointerleave", () => { layers.forEach((l) => { l.x(0); l.y(0); }); letters.forEach((l) => l.y(0)); });
+  hero.addEventListener("pointerleave", () => { layers.forEach((l) => { l.x(0); l.y(0); }); });
 
   /* Magnetic buttons */
   $$(".magnetic").forEach((el) => {

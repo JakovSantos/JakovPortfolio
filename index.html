@@ -91,7 +91,7 @@
         </div>
       </div>
       <ul class="stats">
-        <li><a href="#projects"><b data-stat="projects">9</b><span>Software projects</span></a></li>
+        <li><a href="#projects"><b data-stat="projects">10</b><span>Software projects</span></a></li>
         <li><a href="#credentials"><b data-stat="credentials">10</b><span>Verified credentials</span></a></li>
         <li><a href="#credentials"><b data-stat="awards">3</b><span>Academic awards</span></a></li>
       </ul>
@@ -115,8 +115,8 @@
           <div class="card glass rv">
             <h3>Education</h3>
             <ol class="edu">
-              <li><span class="school"><img src="assets/brand/auf.webp" width="240" height="240" alt="Angeles University Foundation seal" loading="lazy"></span><span>2024 to Present</span><strong>Bachelor's Degree in Information Technology</strong><em>Angeles University Foundation</em><small>Web and Mobile Technologies</small></li>
-              <li><span class="school"><img src="assets/brand/don-bosco.webp" width="240" height="240" alt="Don Bosco Academy Pampanga seal" loading="lazy"></span><span>2018 to 2024</span><strong>High School Diploma</strong><em>Don Bosco Academy of Pampanga, Inc.</em><small>Science, Technology, Engineering, and Mathematics (STEM)</small></li>
+              <li><button class="coin" type="button" data-school="auf" aria-label="Flip the Angeles University Foundation coin"><span class="coin-in"><span class="face front"><img src="assets/brand/auf.webp" width="240" height="240" alt=""></span><span class="face back"><b>BSIT</b><small>2024 to now</small></span></span></button><div><span class="when now">2024 to Present</span><strong>Bachelor's Degree in Information Technology</strong><em>Angeles University Foundation</em><small>Web and Mobile Technologies</small></div></li>
+              <li><button class="coin" type="button" data-school="don-bosco" aria-label="Flip the Don Bosco Academy coin"><span class="coin-in"><span class="face front"><img src="assets/brand/don-bosco.webp" width="240" height="240" alt=""></span><span class="face back"><b>STEM</b><small>2018 to 2024</small></span></span></button><div><span class="when">2018 to 2024</span><strong>High School Diploma</strong><em>Don Bosco Academy of Pampanga, Inc.</em><small>Science, Technology, Engineering, and Mathematics (STEM)</small></div></li>
             </ol>
           </div>
           <div class="card glass rv">
@@ -128,22 +128,27 @@
     </section>
 
     <section id="experience" class="wrap sec">
-      <h2 class="title">Experience</h2>
+      <div class="xp-top"><h2 class="title">Experience</h2><p class="hint glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.300M20 12a8 8 0 0 1-14 5.300M18 2.500v4.200h-4.200M6 21.500v-4.200h4.200"/></svg>Flick or tap a coin</p></div>
       <ol class="xp">
-        <li class="rv">
-          <div class="xp-when">Sep 2026 <br>to Present</div>
-          <article class="card glass">
-            <div class="xp-head"><span class="school"><img src="assets/brand/auf.webp" width="240" height="240" alt="Angeles University Foundation seal" loading="lazy"></span><div><h3>CCS Honor Society Treasurer</h3>
-            <p class="org">Angeles University Foundation<span>Angeles, Central Luzon, Philippines</span></p></div></div>
+        <li class="xp-rail" aria-hidden="true"><i></i></li>
+        <li class="xp-item">
+          <div class="xp-when rv">Sep 2026 <br>to Present</div>
+          <button class="coin" type="button" data-school="auf" aria-label="Flip the Angeles University Foundation coin"><span class="coin-in"><span class="face front"><img src="assets/brand/auf.webp" width="240" height="240" alt=""></span><span class="face back"><b>AUF</b><small>Treasurer</small></span></span></button>
+          <article class="card glass tilt rv">
+            <h3>CCS Honor Society Treasurer</h3>
+            <p class="org">Angeles University Foundation<span>Angeles, Central Luzon, Philippines</span></p>
             <p>Oversee organizational finances, manage funds and expenses, maintain financial records, prepare liquidation reports, and support fundraising initiatives for organizational programs and activities.</p>
+            <ul class="tags"><li>Finance</li><li>Liquidation reports</li><li>Fundraising</li></ul>
           </article>
         </li>
-        <li class="rv">
-          <div class="xp-when">2021 <br>to 2024</div>
-          <article class="card glass">
-            <div class="xp-head"><span class="school"><img src="assets/brand/don-bosco.webp" width="240" height="240" alt="Don Bosco Academy Pampanga seal" loading="lazy"></span><div><h3>SIUALA Layout &amp; Graphic Design Head</h3>
-            <p class="org">Don Bosco Academy of Pampanga, Inc.</p></div></div>
+        <li class="xp-item">
+          <div class="xp-when rv">2021 <br>to 2024</div>
+          <button class="coin" type="button" data-school="don-bosco" aria-label="Flip the Don Bosco Academy coin"><span class="coin-in"><span class="face front"><img src="assets/brand/don-bosco.webp" width="240" height="240" alt=""></span><span class="face back"><b>SIUALA</b><small>Design Head</small></span></span></button>
+          <article class="card glass tilt rv">
+            <h3>SIUALA Layout &amp; Graphic Design Head</h3>
+            <p class="org">Don Bosco Academy of Pampanga, Inc.</p>
             <p>Designed publication materials and edited news videos for the school's official publication, ensuring engaging and consistent visual content.</p>
+            <ul class="tags"><li>Layout</li><li>Graphic design</li><li>Video editing</li></ul>
           </article>
         </li>
       </ol>

@@ -26,13 +26,20 @@ window.SITE = {
       link: "https://hon-soc-photobooth.vercel.app/", action: "View live"
     },
     {
-      id: "butfirst", title: "But First, System", size: "wide", cats: ["Web"],
+      id: "saup", title: "SAUP Chatbot", size: "wide", cats: ["Web", "AI"],
+      img: "assets/projects/saup.webp", w: 1400, h: 788,
+      desc: "A dental booking chatbot for a rural health unit, where residents reserve free slots and check them with a Reference ID. It answers in English or Tagalog from staff-approved facts and stores no names or contact details. Team project: I was client coordinator and project manager.",
+      tags: ["Botpress", "GPT-4.1 mini", "Apps Script", "Google Sheets"],
+      link: "https://canva.link/id1ajlxmsb8h794", action: "View deck"
+    },
+    {
+      id: "butfirst", title: "But First, System", size: "lg", cats: ["Web"],
       img: "assets/projects/but-first-system.webp", w: 1400, h: 788,
       desc: "Inventory, employee scheduling, and payroll for a coffee shop, rebuilt as a responsive PHP web app. It runs on But First Framework, a small MVC framework assembled with Bramus Router, Mustache, and Eloquent, with role-based access, a JSON API, and PHPUnit tests.",
       tags: ["PHP", "Custom MVC framework", "Eloquent", "JSON API"]
     },
     {
-      id: "sari", title: "SARI E-commerce", size: "mid", cats: ["Web", "AI"],
+      id: "sari", title: "SARI E-commerce", size: "wide", cats: ["Web", "AI"],
       img: "assets/projects/sari.webp", w: 971, h: 562,
       desc: "A full-stack e-commerce platform built for local Filipino clothing brands, with AI-powered product comparison and an admin system for products, brands, categories, and marketplace content.",
       tags: ["PHP", "Next.js", "Tailwind CSS", "AI comparison"]
@@ -45,19 +52,19 @@ window.SITE = {
       link: "https://drive.google.com/file/d/1jZI0vffFfb3wWgngMCYE0AxzPCI9XRK7/view?usp=sharing", action: "View PDF"
     },
     {
-      id: "shaufee", title: "shAUFee", size: "sm", cats: ["Desktop"],
+      id: "shaufee", title: "shAUFee", size: "mid", cats: ["Desktop"],
       img: "assets/projects/shaufee.webp", w: 756, h: 590,
       desc: "AUF Bookstore and merchandise management with payment tracking and receipts.",
       tags: ["C#", "Windows Forms"]
     },
     {
-      id: "squid", title: "SquidSweeper", size: "mid", cats: ["Desktop"],
+      id: "squid", title: "SquidSweeper", size: "wide", cats: ["Desktop"],
       img: "assets/projects/squidsweeper.webp", w: 756, h: 590,
       desc: "A modern take on classic Minesweeper with a Squid Game theme and advanced gameplay mechanics.",
       tags: ["Java", "Game"]
     },
     {
-      id: "contact-book", title: "Contact Book", size: "wide", cats: ["Desktop"],
+      id: "contact-book", title: "Contact Book", size: "lg", cats: ["Desktop"],
       img: "assets/projects/contact-book.webp", w: 967, h: 656,
       desc: "A desktop contact manager with a searchable inventory for finding, adding, and organizing records quickly. The preview uses sample data.",
       tags: ["C#", "Windows Forms"]
