@@ -284,7 +284,7 @@
       .from(".nav", { y: -70, opacity: 0, duration: 1, clearProps: "transform,opacity" }, .5);
     setTimeout(startTyping, 1100);
   };
-  const fonts = document.fonts ? Promise.all([document.fonts.load("800 80px Archivo"), document.fonts.load("400 16px Inter")]) : Promise.resolve();
+  const fonts = document.fonts ? Promise.all([document.fonts.load("80px 'League Gothic'"), document.fonts.load("400 16px Inter")]) : Promise.resolve();
   Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(begin, begin);
 
   /* Parallax */
@@ -293,8 +293,8 @@
   gsap.to(".figure", { yPercent: 8, ease: "none", scrollTrigger: heroST() });
   gsap.to(".float-chips", { y: -150, ease: "none", scrollTrigger: heroST() });
   gsap.to([".hero-text", ".stats"], { y: -90, ease: "none", scrollTrigger: heroST() });
-  gsap.to(".word .row:first-child", { xPercent: -5, yPercent: 34, ease: "none", scrollTrigger: heroST() });
-  gsap.to(".word .row:last-child", { xPercent: 4, yPercent: 48, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".word .row:first-child", { xPercent: -14, yPercent: 30, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".word .row:last-child", { xPercent: 14, yPercent: 30, ease: "none", scrollTrigger: heroST() });
 
   /* Images drift inside their frames */
   $$(".pic img, .cover img, .gal img").forEach((im) => gsap.fromTo(im, { yPercent: -4 }, { yPercent: 4, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: true } }));
