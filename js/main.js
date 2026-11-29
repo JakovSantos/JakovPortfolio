@@ -166,25 +166,135 @@
 
   /* ---------- Filters ---------- */
   function makeFilters(bar, items, order, onDone) {
-    const counts = (c) => items.filter((el) => c === "All" || el.dataset.cats.split("|").includes(c)).length;
-    bar.innerHTML = order.map((c, i) => `<button type="button" aria-pressed="${i === 0}" data-c="${c}">${c}</button>`).join("");
-    let active = "All";
-    bar.addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b || b.dataset.c === active) return;
-      active = b.dataset.c;
-      $$("button", bar).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      const state = motion ? Flip.getState(items) : null;
-      items.forEach((el) => { el.hidden = !(active === "All" || el.dataset.cats.split("|").includes(active)); });
-      onDone(active, counts(active));
-      if (!motion) return;
+    const grid = items[0].parentElement;
+    const inCat = (el, c) => c === "All" || el.dataset.cats.split("|").includes(c);
+    bar.innerHTML = '<span class="lens" aria-hidden="true"></span>' + order.map((c, k) => `<button type="button" aria-pressed="${k === 0}" data-c="${c}">${c}</button>`).join("");
+    const lens = $(".lens", bar), tabs = $$("button", bar);
+    let active = 0, run = 0;
+
+    /* ----- Lens position ----- */
+    function place(k, animate) {
+      const t = tabs[k];
+      if (!t.offsetWidth) return;
+      if (animate && motion) gsap.to(lens, { x: t.offsetLeft, width: t.offsetWidth, scale: 1, duration: .6, ease: "back.out(1.35)", overwrite: true });
+      else { lens.style.width = t.offsetWidth + "px"; if (hasGsap) gsap.set(lens, { x: t.offsetLeft, scale: 1 }); else lens.style.transform = `translateX(${t.offsetLeft}px)`; }
+    }
+    place(0, false);
+    addEventListener("resize", () => place(active, false));
+    if (document.fonts) document.fonts.ready.then(() => place(active, false));
+
+    const phone = () => matchMedia("(max-width: 760px)").matches;
+    function swapItems(c) {
+      items.forEach((el) => { el.hidden = !inCat(el, c); });
+      onDone(c, items.filter((el) => inCat(el, c)).length);
+    }
+    /* If the visitor is deep in the list, bring them back to its start, right under the tabs. */
+    function toStart() {
+      const y = grid.getBoundingClientRect().top + scrollY - bar.offsetHeight - 108;
+      if (scrollY <= y + 4) return;
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y);
+    }
+
+    function select(k, animateLens = true) {
+      k = Math.max(0, Math.min(tabs.length - 1, k));
+      if (k === active) { place(k, animateLens); settle(); return; }
+      const dir = k > active ? 1 : -1, mine = ++run;
+      active = k;
+      tabs.forEach((t, n) => t.setAttribute("aria-pressed", String(n === k)));
+      place(k, animateLens);
+      if (!motion) { swapItems(order[k]); if (phone()) toStart(); return; }
+
+      gsap.killTweensOf(items);
+      if (phone()) {
+        /* Slide the old set out, swap while hidden, slide the new set in. The grid keeps its height throughout. */
+        grid.style.minHeight = grid.offsetHeight + "px";
+        gsap.to(grid, {
+          x: -dir * 46, opacity: 0, duration: .2, ease: "power2.in", overwrite: true,
+          onComplete: () => {
+            if (mine !== run) return;
+            swapItems(order[k]);
+            gsap.set(items, { clearProps: "transform,opacity" });
+            toStart();
+            grid.style.minHeight = "";
+            gsap.fromTo(grid, { x: dir * 70, opacity: 0 }, { x: 0, opacity: 1, duration: .55, ease: "power3.out", overwrite: true, clearProps: "transform,opacity", onComplete: () => ScrollTrigger.refresh() });
+          }
+        });
+        return;
+      }
+      const before = grid.offsetHeight;
+      const state = Flip.getState(items);
+      swapItems(order[k]);
+      grid.style.minHeight = Math.max(before, grid.offsetHeight) + "px";
       Flip.from(state, {
         duration: .7, ease: "power3.inOut", scale: true, absolute: true, stagger: .02,
         onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: .86 }, { opacity: 1, scale: 1, duration: .55, delay: .15, stagger: .04, ease: "power3.out", clearProps: "transform,opacity" }),
         onLeave: (els) => gsap.to(els, { opacity: 0, scale: .86, duration: .3, ease: "power2.in" }),
-        onComplete: () => { gsap.set(items, { clearProps: "all" }); ScrollTrigger.refresh(); }
+        onComplete: () => { if (mine !== run) return; gsap.set(items, { clearProps: "all" }); grid.style.minHeight = ""; ScrollTrigger.refresh(); }
       });
+    }
+    function settle() { if (motion) gsap.to(grid, { x: 0, duration: .4, ease: "power3.out" }); }
+
+    /* ----- Tap or drag the lens along the tabs ----- */
+    let drag = null, blockClick = false;
+    const nearest = (x) => tabs.reduce((best, t, n) => Math.abs(t.offsetLeft + t.offsetWidth / 2 - x) < Math.abs(tabs[best].offsetLeft + tabs[best].offsetWidth / 2 - x) ? n : best, 0);
+    bar.addEventListener("click", (e) => {
+      if (blockClick) { blockClick = false; return; }
+      const t = e.target.closest("button");
+      if (t) select(tabs.indexOf(t));
     });
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      blockClick = false;
+      drag = { id: e.pointerId, x: e.clientX, last: e.clientX, moved: false };
+      bar.classList.add("pressed");
+    });
+    bar.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.x) < 7) return;
+      if (!drag.moved) { drag.moved = true; bar.setPointerCapture(e.pointerId); }
+      const r = bar.getBoundingClientRect();
+      const x = e.clientX - r.left - bar.clientLeft, over = nearest(x), w = tabs[over].offsetWidth;
+      const left = Math.max(2, Math.min(bar.clientWidth - w - 2, x - w / 2));
+      const speed = Math.min(Math.abs(e.clientX - drag.last) / 60, .22);
+      drag.last = e.clientX;
+      if (motion) gsap.to(lens, { x: left, width: w, scaleX: 1.08 + speed, scaleY: 1.12 - speed * .6, duration: .22, ease: "power3.out", overwrite: true });
+      else { lens.style.width = w + "px"; lens.style.transform = `translateX(${left}px)`; }
+      tabs.forEach((t, n) => t.classList.toggle("under", n === over));
+      drag.over = over;
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      bar.classList.remove("pressed");
+      tabs.forEach((t) => t.classList.remove("under"));
+      if (drag.moved) { blockClick = true; setTimeout(() => { blockClick = false; }, 60); if (e.type === "pointerup") select(drag.over ?? active); else place(active, true); }
+      drag = null;
+    };
+    bar.addEventListener("pointerup", end);
+    bar.addEventListener("pointercancel", end);
+
+    /* ----- Swipe the cards left or right to change tab ----- */
+    let sw = null;
+    grid.addEventListener("touchstart", (e) => { sw = e.touches.length === 1 && phone() ? { x: e.touches[0].clientX, y: e.touches[0].clientY, lock: 0, dx: 0 } : null; }, { passive: true });
+    grid.addEventListener("touchmove", (e) => {
+      if (!sw) return;
+      const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+      if (!sw.lock && Math.hypot(dx, dy) > 12) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.4 ? 1 : -1;
+      if (sw.lock !== 1) return;
+      sw.dx = dx;
+      const edge = (dx > 0 && active === 0) || (dx < 0 && active === tabs.length - 1);
+      if (motion) gsap.set(grid, { x: dx * (edge ? .12 : .4) });
+    }, { passive: true });
+    const swipeEnd = (e) => {
+      if (!sw) return;
+      const { lock, dx } = sw;
+      sw = null;
+      if (lock !== 1) return;
+      const next = active + (dx < 0 ? 1 : -1);
+      if (e.type === "touchend" && Math.abs(dx) > 56 && next >= 0 && next < tabs.length) select(next);
+      else settle();
+    };
+    grid.addEventListener("touchend", swipeEnd);
+    grid.addEventListener("touchcancel", swipeEnd);
   }
   const bento = $("#bento");
   makeFilters($("#projectFilters"), $$(".tile", bento), ["All", "Web", "AI", "Design", "Desktop"], (c, n) => {
@@ -275,6 +385,43 @@
   /* ---------- Hero name: split into letters ---------- */
   $$(".word .row").forEach((l) => { l.innerHTML = l.textContent.split("").map((c) => `<i>${c}</i>`).join(""); });
 
+  /* ---------- Hero name: fill the width on any screen ----------
+     Pick a size from the height available, then use the font's width axis so both words span the hero. */
+  const stackQuery = matchMedia("(max-width: 760px), (max-width: 1080px) and (max-aspect-ratio: 1/1)");
+  const heroEl = $("#hero"), word = $(".word"), rows = $$(".word .row");
+  const GAP = .21, CAP = .75;
+  let lastW = 0, lastH = 0;
+  function fitName(force) {
+    const W = heroEl.clientWidth, H = innerHeight;
+    if (!force && W === lastW && Math.abs(H - lastH) < 130) return; // ignore mobile address bar changes
+    lastW = W; lastH = H;
+    const stacked = stackQuery.matches;
+    const ratio = (stretch) => {
+      word.style.fontSize = "100px";
+      word.style.fontStretch = stretch + "%";
+      return (rows[0].offsetWidth + rows[1].offsetWidth) / 100 + GAP;
+    };
+    const capMax = stacked ? Math.max(110, H * (H < 720 ? .2 : .25)) : Math.max(170, H * .4);
+    const need = W / (capMax / CAP);
+    let lo = 75, hi = 100, r = ratio(lo);
+    let stretch = lo;
+    if (need > r) {
+      for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (ratio(mid) < need) lo = mid; else hi = mid; }
+      stretch = hi;
+      r = ratio(stretch);
+    }
+    const fs = W / r;
+    word.style.fontSize = fs + "px";
+    word.style.fontStretch = stretch + "%";
+    const tall = stacked ? Math.min(1.7, Math.max(1, capMax / (fs * CAP))) : 1;
+    heroEl.style.setProperty("--stretch", tall.toFixed(3));
+    heroEl.style.setProperty("--cap", (fs * CAP * tall).toFixed(1) + "px");
+    heroEl.style.setProperty("--cx", ((rows[0].offsetWidth + (W - rows[1].offsetWidth)) / 2).toFixed(1) + "px");
+  }
+  fitName(true);
+  addEventListener("resize", () => fitName(false));
+  if (document.fonts) document.fonts.load("80px 'League Gothic'").then(() => { fitName(true); if (motion) ScrollTrigger.refresh(); });
+
   if (!motion) { root.classList.add("ready"); startTyping(); return; }
 
   /* ========== Motion from here down ========== */
@@ -297,9 +444,9 @@
 
   /* Parallax */
   const heroST = () => ({ trigger: "#hero", start: "top top", end: "bottom top", scrub: true });
-  gsap.to(".scene", { yPercent: innerWidth <= 900 ? 12 : 26, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".scene", { yPercent: stackQuery.matches ? 8 : 26, ease: "none", scrollTrigger: heroST() });
   gsap.to(".figure", { yPercent: 8, ease: "none", scrollTrigger: heroST() });
-  const small = innerWidth <= 900;
+  const small = stackQuery.matches;
   gsap.to(".float-chips", { y: small ? -90 : -150, ease: "none", scrollTrigger: heroST() });
   gsap.to(small ? ".hero-text" : [".hero-text", ".stats"], { y: small ? -30 : -90, ease: "none", scrollTrigger: heroST() });
   gsap.to(".word .row:first-child", { xPercent: -14, yPercent: 30, ease: "none", scrollTrigger: heroST() });
