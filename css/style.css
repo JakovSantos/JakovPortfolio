@@ -222,6 +222,8 @@ main:focus { outline: none; }
 .face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.75) 50%, transparent 62%); transform: translateX(-120%); }
 .coin:hover .face::after, .coin.shine .face::after { transform: translateX(120%); transition: transform .9s var(--ease); }
 .confetti { position: absolute; z-index: 9; left: 50%; top: 50%; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; }
+.confetti.art { width: auto; height: auto; border-radius: 0; }
+.confetti.art svg { display: block; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
 
 .edu { position: relative; display: grid; gap: 1.9rem; }
 .edu li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.3rem; align-items: center; }

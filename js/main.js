@@ -376,18 +376,44 @@
 
   /* ---------- School coins: flick, spin, tap ---------- */
   const COLORS = { auf: ["#1f3b9b", "#e6c84c", "#b5122f", "#f4f4f2"], "don-bosco": ["#04245f", "#ffbf0b", "#dd2c2c", "#0a8f43"] };
+  const svg = (w, vb, body) => `<svg width="${w}" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
+  const bill = (c, d, n) => svg(50, "0 0 50 26", `<rect x="1" y="1" width="48" height="24" rx="3" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="25" cy="13" r="7.500" fill="none" stroke="${d}" stroke-width="1.5"/><text x="25" y="17" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="11" fill="${d}">₱</text><text x="5" y="9" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="6" fill="${d}">${n}</text><text x="45" y="22.500" text-anchor="end" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="6" fill="${d}">${n}</text>`);
+  const peso = (a, b) => svg(24, "0 0 24 24", `<circle cx="12" cy="12" r="11" fill="${a}" stroke="${b}" stroke-width="2"/><circle cx="12" cy="12" r="7.800" fill="none" stroke="${b}" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="11" fill="${b}">₱</text>`);
+  const doodle = (w, path, c) => svg(w, "0 0 40 40", `<path d="${path}" fill="none" stroke="${c}" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const BURST = {
+    money: [
+      bill("#bfe3c4", "#1e6b3a", "500"), peso("#f6d978", "#8a6210"), bill("#cfe0f6", "#23508f", "1000"), peso("#e3e4e8", "#62646c"),
+      bill("#f3d3c9", "#9a3f25", "20"), peso("#f6d978", "#8a6210"), bill("#d9cdf0", "#543a91", "100")
+    ],
+    ink: [
+      /* quill */ svg(44, "0 0 48 48", '<path d="M44 4C28 5 14 15 11 33l-2 4 5-2C31 33 42 20 44 4Z" fill="#fdfdfb" stroke="#04245f" stroke-width="2.200" stroke-linejoin="round"/><path d="M5 44C14 30 24 19 38 10" fill="none" stroke="#04245f" stroke-width="2.200" stroke-linecap="round"/><path d="M18 24l1 7M25 18l2 8M31 13l2 8" stroke="#04245f" stroke-width="1.500" stroke-linecap="round"/>'),
+      /* fountain pen */ svg(42, "0 0 48 48", '<g transform="rotate(45 24 24)"><rect x="19" y="1" width="10" height="25" rx="4" fill="#04245f"/><rect x="18" y="25" width="12" height="4" rx="1" fill="#ffbf0b"/><path d="M19 30h10l-5 16Z" fill="#e6e6ea" stroke="#55565e" stroke-width="1.600" stroke-linejoin="round"/><path d="M24 33v8" stroke="#55565e" stroke-width="1.600"/><circle cx="24" cy="33" r="1.700" fill="#55565e"/></g>'),
+      doodle(34, "M4 22c4-12 9-12 10-2s6 10 9-2 8-10 13 2", "#ffbf0b"),
+      /* star */ doodle(30, "M20 4l4.800 10.600 11.200 1.200-8.400 7.800 2.500 11.400L20 29l-10.100 6 2.500-11.400L4 15.800l11.200-1.200Z", "#dd2c2c"),
+      /* pencil */ svg(40, "0 0 48 48", '<g transform="rotate(45 24 24)"><rect x="19" y="3" width="10" height="5" rx="2" fill="#f19aa5"/><rect x="19" y="8" width="10" height="3" fill="#b9b9be"/><rect x="19" y="11" width="10" height="22" fill="#ffbf0b"/><path d="M19 33h10l-5 12Z" fill="#f3d9b1"/><path d="M22.300 41h3.400L24 45Z" fill="#17171a"/></g>'),
+      /* swirl */ doodle(30, "M20 20c0-3 5-3 5 1s-8 6-10 0 4-12 11-9 8 15 0 19-19 1-20-9", "#2f7de1"),
+      /* ink drop */ svg(20, "0 0 24 32", '<path d="M12 2c5 8 9 12 9 18a9 9 0 0 1-18 0C3 14 7 10 12 2Z" fill="#04245f" stroke="#9db4e6" stroke-width="1.500"/><path d="M8 20a4 4 0 0 0 4 5" fill="none" stroke="#9db4e6" stroke-width="2" stroke-linecap="round"/>'),
+      /* heart */ doodle(28, "M20 34C8 25 4 19 6 12c2-6 10-7 14 1 4-8 12-7 14-1 2 7-2 13-14 22Z", "#0a8f43")
+    ]
+  };
   function burst(coin) {
     if (!motion) return;
-    const cols = COLORS[coin.dataset.school];
-    for (let i = 0; i < 22; i++) {
+    const art = BURST[coin.dataset.burst], cols = COLORS[coin.dataset.school];
+    const total = art ? 16 : 22;
+    for (let i = 0; i < total; i++) {
       const p = document.createElement("span");
-      p.className = "confetti";
-      p.style.background = cols[i % cols.length];
+      p.className = art ? "confetti art" : "confetti";
+      if (art) p.innerHTML = art[i % art.length]; else p.style.background = cols[i % cols.length];
       coin.append(p);
-      const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 80;
+      /* art gets an even fan so every piece is readable; confetti scatters */
+      const a = art ? (i + Math.random() * .7) / total * Math.PI * 2 : Math.random() * Math.PI * 2;
+      const r = art ? 82 + Math.random() * 78 : 60 + Math.random() * 80;
+      const tilt = art ? 45 : 360;
       gsap.timeline({ onComplete: () => p.remove() })
-        .fromTo(p, { xPercent: -50, yPercent: -50, scale: .3, rotation: Math.random() * 360 }, { x: Math.cos(a) * r, y: Math.sin(a) * r - 36, scale: 1, rotation: "+=" + (Math.random() * 540 - 270), duration: .55, ease: "power3.out" })
-        .to(p, { y: "+=110", rotation: "+=200", opacity: 0, duration: .75, ease: "power1.in" });
+        .fromTo(p, { xPercent: -50, yPercent: -50, scale: .2, rotation: (Math.random() - .5) * tilt }, { x: Math.cos(a) * r, y: Math.sin(a) * r - 40, scale: art ? .85 + Math.random() * .4 : 1, rotation: "+=" + (Math.random() - .5) * (art ? 120 : 540), duration: art ? .75 : .55, ease: art ? "back.out(1.6)" : "power3.out" })
+        .to(p, art
+          ? { y: "+=150", x: "+=" + (Math.random() - .5) * 60, rotation: "+=" + (Math.random() - .5) * 160, rotationY: coin.dataset.burst === "money" ? 540 : 0, opacity: 0, duration: 1.5, ease: "power1.in" }
+          : { y: "+=110", rotation: "+=200", opacity: 0, duration: .75, ease: "power1.in" });
     }
   }
   $$(".coin").forEach((coin) => {
