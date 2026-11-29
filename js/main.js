@@ -189,6 +189,8 @@
   const bento = $("#bento");
   makeFilters($("#projectFilters"), $$(".tile", bento), ["All", "Web", "AI", "Design", "Desktop"], (c, n) => {
     bento.classList.toggle("filtered", c !== "All");
+    const shown = $$(".tile", bento).filter((t) => !t.hidden);
+    $$(".tile", bento).forEach((t) => t.classList.toggle("last-odd", shown.length % 2 === 1 && t === shown[shown.length - 1]));
     $("#filterStatus").textContent = `${n} projects shown`;
   });
   makeFilters($("#designFilters"), $$(".gal"), ["All", "Logos", "Posters", "Illustration"], () => {});
@@ -263,9 +265,7 @@
   });
 
   /* ---------- Hero name: split into letters ---------- */
-  $$(".hero .line").forEach((l) => { l.innerHTML = l.textContent.split("").map((c) => `<i>${c}</i>`).join(""); });
-
-  $(".word").innerHTML = "PORTFOLIO".split("").map((c) => `<i>${c}</i>`).join("");
+  $$(".word .row").forEach((l) => { l.innerHTML = l.textContent.split("").map((c) => `<i>${c}</i>`).join(""); });
 
   if (!motion) { root.classList.add("ready"); startTyping(); return; }
 
@@ -274,19 +274,17 @@
   const begin = () => {
     root.classList.add("ready");
     gsap.timeline({ defaults: { ease: "power4.out" } })
-      .from(".word i", { yPercent: 60, opacity: 0, duration: 1.3, stagger: { each: .05, from: "center" }, clearProps: "opacity" }, .05)
+      .from(".word i", { yPercent: 60, opacity: 0, duration: 1.3, stagger: .045, clearProps: "opacity" }, .05)
       .from(".halo-glass, .halo-ring", { scale: .2, opacity: 0, duration: 1.6, ease: "expo.out", clearProps: "transform,opacity" }, .3)
       .from(".halo-glow", { opacity: 0, duration: 1.8, clearProps: "opacity" }, .4)
       .from(".figure img", { scale: 1.25, yPercent: 14, opacity: 0, duration: 1.7, ease: "expo.out" }, .35)
-      .from(".hello", { x: -30, opacity: 0, duration: 1 }, .8)
-      .from(".hero .line > i", { yPercent: 118, rotate: 7, duration: 1.2, stagger: .05 }, .75)
       .from([".role", ".intro", ".hero .cta"], { y: 30, opacity: 0, duration: 1, stagger: .1, clearProps: "transform,opacity" }, 1.1)
       .from(".stats li", { x: 50, opacity: 0, duration: 1, stagger: .12, clearProps: "transform,opacity" }, 1.1)
       .from(".float-chips .glass", { scale: .4, opacity: 0, duration: 1, stagger: .14, ease: "back.out(1.8)", clearProps: "opacity" }, 1.3)
       .from(".nav", { y: -70, opacity: 0, duration: 1, clearProps: "transform,opacity" }, .5);
     setTimeout(startTyping, 1100);
   };
-  const fonts = document.fonts ? Promise.all([document.fonts.load("80px Anton"), document.fonts.load("700 80px 'Clash Display'")]) : Promise.resolve();
+  const fonts = document.fonts ? Promise.all([document.fonts.load("800 80px Inter"), document.fonts.load("400 16px Inter")]) : Promise.resolve();
   Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(begin, begin);
 
   /* Parallax */
@@ -295,7 +293,8 @@
   gsap.to(".figure", { yPercent: 8, ease: "none", scrollTrigger: heroST() });
   gsap.to(".float-chips", { y: -150, ease: "none", scrollTrigger: heroST() });
   gsap.to([".hero-text", ".stats"], { y: -90, ease: "none", scrollTrigger: heroST() });
-  if (innerWidth > 900) gsap.to(".word", { scale: 1.12, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".word .row:first-child", { xPercent: -5, yPercent: 34, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".word .row:last-child", { xPercent: 4, yPercent: 48, ease: "none", scrollTrigger: heroST() });
 
   /* Images drift inside their frames */
   $$(".pic img, .cover img, .gal img").forEach((im) => gsap.fromTo(im, { yPercent: -4 }, { yPercent: 4, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: true } }));

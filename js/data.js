@@ -26,23 +26,23 @@ window.SITE = {
       link: "https://hon-soc-photobooth.vercel.app/", action: "View live"
     },
     {
-      id: "sari", title: "SARI E-commerce", size: "wide", cats: ["Web", "AI"],
+      id: "butfirst", title: "But First, System", size: "wide", cats: ["Web"],
+      img: "assets/projects/but-first-system.webp", w: 1400, h: 788,
+      desc: "Inventory, employee scheduling, and payroll for a coffee shop, rebuilt as a responsive PHP web app. It runs on But First Framework, a small MVC framework assembled with Bramus Router, Mustache, and Eloquent, with role-based access, a JSON API, and PHPUnit tests.",
+      tags: ["PHP", "Custom MVC framework", "Eloquent", "JSON API"]
+    },
+    {
+      id: "sari", title: "SARI E-commerce", size: "mid", cats: ["Web", "AI"],
       img: "assets/projects/sari.webp", w: 971, h: 562,
       desc: "A full-stack e-commerce platform built for local Filipino clothing brands, with AI-powered product comparison and an admin system for products, brands, categories, and marketplace content.",
       tags: ["PHP", "Next.js", "Tailwind CSS", "AI comparison"]
     },
     {
-      id: "furcare", title: "FurCare", size: "mid", cats: ["Design"],
+      id: "furcare", title: "FurCare", size: "sm", cats: ["Design"],
       img: "assets/projects/furcare.webp", w: 756, h: 590,
       desc: "A pet care management app design with health tracking, appointment scheduling, and care reminders.",
       tags: ["Figma", "Mobile"],
       link: "https://drive.google.com/file/d/1jZI0vffFfb3wWgngMCYE0AxzPCI9XRK7/view?usp=sharing", action: "View PDF"
-    },
-    {
-      id: "butfirst", title: "But First, System", size: "sm", cats: ["Desktop"],
-      img: "assets/projects/but-first-system.webp", w: 756, h: 590,
-      desc: "An integrated system for inventory, payroll, employee tasks, and work schedules in one place.",
-      tags: ["C#", "Dashboard"]
     },
     {
       id: "shaufee", title: "shAUFee", size: "sm", cats: ["Desktop"],
