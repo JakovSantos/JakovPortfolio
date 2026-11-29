@@ -527,7 +527,8 @@
 
   /* Parallax */
   const heroST = () => ({ trigger: "#hero", start: "top top", end: "bottom top", scrub: true });
-  gsap.to(".scene", { yPercent: stackQuery.matches ? 5 : 26, ease: "none", scrollTrigger: heroST() });
+  /* same distance as the portrait, so the ring never slides into its faded edge */
+  gsap.to(".scene", { y: () => $(".figure").offsetHeight * .08, ease: "none", scrollTrigger: { ...heroST(), invalidateOnRefresh: true } });
   gsap.to(".figure", { yPercent: 8, ease: "none", scrollTrigger: heroST() });
   const small = stackQuery.matches;
   gsap.to(".float-chips", { y: small ? -90 : -150, ease: "none", scrollTrigger: heroST() });
