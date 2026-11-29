@@ -527,7 +527,7 @@
 
   /* Parallax */
   const heroST = () => ({ trigger: "#hero", start: "top top", end: "bottom top", scrub: true });
-  gsap.to(".scene", { yPercent: stackQuery.matches ? 8 : 26, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".scene", { yPercent: stackQuery.matches ? 5 : 26, ease: "none", scrollTrigger: heroST() });
   gsap.to(".figure", { yPercent: 8, ease: "none", scrollTrigger: heroST() });
   const small = stackQuery.matches;
   gsap.to(".float-chips", { y: small ? -90 : -150, ease: "none", scrollTrigger: heroST() });
