@@ -1,0 +1,444 @@
+(function () {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const root = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const hasGsap = !!window.gsap;
+  const motion = !reduce && hasGsap;
+  const S = window.SITE;
+  const CRED = "assets/credentials/";
+
+  if (hasGsap) gsap.registerPlugin(ScrollTrigger, Flip);
+
+  /* ---------- Render content ---------- */
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  $("#bento").innerHTML = S.projects.map((p) => {
+    const inner = esc(p.title);
+    const control = p.link
+      ? `<a class="tile-link" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${inner}<span class="sr-only"> (${esc(p.action)}, opens in a new tab)</span></a>`
+      : `<button class="tile-link" type="button" data-project="${p.id}">${inner}<span class="sr-only"> (view larger)</span></button>`;
+    return `<article class="tile ${p.size}" data-id="${p.id}" data-cats="${p.cats.join("|")}">
+      <div class="tile-in glass tilt" data-cursor>
+        <div class="pic"><img src="${p.img}" width="${p.w}" height="${p.h}" alt="${esc(p.title)} preview" loading="lazy"><span class="live" aria-hidden="true">${p.action || "View details"}</span></div>
+        <div class="tile-body"><h3>${control}</h3><p>${esc(p.desc)}</p><ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+      </div></article>`;
+  }).join("");
+
+  $("#gallery").innerHTML = S.design.map((d, i) =>
+    `<button class="gal" type="button" data-cursor data-cats="${d.cat}" data-i="${i}" aria-label="View ${esc(d.t)}"><img src="assets/design/${d.f}-thumb.webp" width="640" height="640" loading="lazy" alt=""><span aria-hidden="true">${esc(d.t)}</span></button>`
+  ).join("");
+
+  $("#creds").innerHTML = S.credentials.map((c, i) =>
+    `<button class="cred glass tilt" type="button" data-cursor data-i="${i}" aria-label="View certificate: ${esc(c.t)}"><img class="badge" src="${CRED}${c.id}-badge.webp" width="480" height="480" loading="lazy" alt=""><div><h3>${esc(c.t)}</h3><p>${esc(c.by)}<br>${esc(c.on)}</p></div></button>`
+  ).join("");
+
+  $("#awards").innerHTML = S.awards.map((a, i) =>
+    `<button class="cred glass tilt" type="button" data-cursor data-i="${i}" aria-label="View award: ${esc(a.t)}"><img src="${CRED}${a.img}.webp" width="1600" height="1200" loading="lazy" alt=""><div><h3>${esc(a.t)}</h3><p>${esc(a.by)}<br>${esc(a.on)}</p></div></button>`
+  ).join("");
+
+  $$("[data-stat]").forEach((b) => { b.textContent = S[b.dataset.stat].length; });
+
+  /* Film strip marquee uses the design thumbnails */
+  const thumb = (d) => `<img src="assets/design/${d.f}-thumb.webp" width="640" height="640" alt="" loading="lazy">`;
+  $("#filmA").innerHTML = S.design.filter((d, i) => i % 2 === 0).map(thumb).join("");
+  $("#filmB").innerHTML = S.design.filter((d, i) => i % 2 === 1).map(thumb).join("");
+
+  /* ---------- Smooth scroll ---------- */
+  let lenis = null;
+  if (motion && window.Lenis) {
+    lenis = new Lenis({ lerp: 0.11, anchors: false });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const target = $(a.getAttribute("href"));
+    if (!target) return;
+    e.preventDefault();
+    closeMenu();
+    const isTop = target.id === "hero";
+    if (lenis && !a.classList.contains("skip")) lenis.scrollTo(isTop ? 0 : target, { duration: 1.3 });
+    else if (isTop) scrollTo(0, 0);
+    else target.scrollIntoView();
+    history.pushState(null, "", a.getAttribute("href"));
+    // Move keyboard focus with the scroll so Tab continues from the section.
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.style.outline = "none";
+    target.focus({ preventScroll: true });
+  });
+
+  /* ---------- Theme ---------- */
+  const toggle = $(".theme-toggle");
+  const meta = $('meta[name="theme-color"]');
+  function applyTheme(t) {
+    root.dataset.theme = t;
+    meta.content = t === "light" ? "#f3f3f1" : "#0c0c0e";
+    toggle.setAttribute("aria-label", `Switch to ${t === "light" ? "dark" : "light"} mode`);
+  }
+  function setTheme(t) {
+    if (!document.startViewTransition || reduce) return applyTheme(t);
+    document.startViewTransition(() => applyTheme(t));
+  }
+  applyTheme(root.dataset.theme);
+  toggle.addEventListener("click", () => {
+    const t = root.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem("theme", t); } catch (e) {}
+    setTheme(t);
+  });
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (err) {}
+    if (!saved) setTheme(e.matches ? "light" : "dark");
+  });
+
+  /* ---------- Nav ---------- */
+  const menu = $("#menu"), menuBtn = $(".menu-btn"), pill = $(".nav-pill");
+  function closeMenu() {
+    menu.hidden = true;
+    menuBtn.setAttribute("aria-expanded", "false");
+    menuBtn.setAttribute("aria-label", "Open menu");
+  }
+  menuBtn.addEventListener("click", () => {
+    const open = menu.hidden;
+    menu.hidden = !open;
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { closeMenu(); menuBtn.focus(); } });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".nav-shell")) closeMenu(); });
+
+  let current = null;
+  function movePill() {
+    const a = current && $(`.nav-links a[href="#${current}"]`);
+    if (!a || !a.offsetWidth) { pill.style.opacity = 0; return; }
+    pill.style.width = a.offsetWidth + "px";
+    const x = a.offsetLeft;
+    if (motion && pill.style.opacity === "1") gsap.to(pill, { x, duration: .5, ease: "power3.out", overwrite: true });
+    else if (hasGsap) gsap.set(pill, { x });
+    else pill.style.transform = `translateX(${x}px)`;
+    pill.style.opacity = 1;
+  }
+  const sections = $$("main > section");
+  function spy() {
+    const y = innerHeight * 0.4;
+    let id = sections[0].id;
+    for (const s of sections) if (s.getBoundingClientRect().top <= y) id = s.id;
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) id = "contact";
+    if (id === current) return;
+    current = id;
+    $$(".nav-links a, .menu a").forEach((a) => {
+      if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+    movePill();
+  }
+  let spyQueued = false;
+  addEventListener("scroll", () => {
+    if (spyQueued) return;
+    spyQueued = true;
+    requestAnimationFrame(() => { spyQueued = false; spy(); });
+  }, { passive: true });
+  addEventListener("resize", movePill);
+  spy();
+  if (document.fonts) document.fonts.ready.then(movePill);
+
+  /* ---------- Typing ---------- */
+  function startTyping() {
+    const el = $(".typed");
+    if (reduce) { el.textContent = S.roles[0]; return; }
+    let r = 0, n = 0, del = false;
+    el.textContent = "";
+    (function tick() {
+      const word = S.roles[r];
+      n += del ? -1 : 1;
+      el.textContent = word.slice(0, n);
+      let wait = del ? 32 : 68;
+      if (!del && n === word.length) { del = true; wait = 1900; }
+      else if (del && n === 0) { del = false; r = (r + 1) % S.roles.length; wait = 320; }
+      setTimeout(tick, wait);
+    })();
+  }
+
+  /* ---------- Filters ---------- */
+  function makeFilters(bar, items, order, onDone) {
+    const counts = (c) => items.filter((el) => c === "All" || el.dataset.cats.split("|").includes(c)).length;
+    bar.innerHTML = order.map((c, i) => `<button type="button" aria-pressed="${i === 0}" data-c="${c}">${c}</button>`).join("");
+    let active = "All";
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.dataset.c === active) return;
+      active = b.dataset.c;
+      $$("button", bar).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      const state = motion ? Flip.getState(items) : null;
+      items.forEach((el) => { el.hidden = !(active === "All" || el.dataset.cats.split("|").includes(active)); });
+      onDone(active, counts(active));
+      if (!motion) return;
+      Flip.from(state, {
+        duration: .7, ease: "power3.inOut", scale: true, absolute: true, stagger: .02,
+        onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: .86 }, { opacity: 1, scale: 1, duration: .55, delay: .15, stagger: .04, ease: "power3.out", clearProps: "transform,opacity" }),
+        onLeave: (els) => gsap.to(els, { opacity: 0, scale: .86, duration: .3, ease: "power2.in" }),
+        onComplete: () => { gsap.set(items, { clearProps: "all" }); ScrollTrigger.refresh(); }
+      });
+    });
+  }
+  const bento = $("#bento");
+  makeFilters($("#projectFilters"), $$(".tile", bento), ["All", "Web", "AI", "Design", "Desktop"], (c, n) => {
+    bento.classList.toggle("filtered", c !== "All");
+    $("#filterStatus").textContent = `${n} projects shown`;
+  });
+  makeFilters($("#designFilters"), $$(".gal"), ["All", "Logos", "Posters", "Illustration"], () => {});
+
+  /* ---------- Modal / lightbox ---------- */
+  const modal = $("#modal"), mMedia = $("#mMedia"), mLinks = $("#mLinks");
+  const cursor = $(".cursor");
+  let set = [], idx = 0, opener = null;
+  const btn = (href, label) => `<a class="btn glass" href="${href}" target="_blank" rel="noopener noreferrer"><span>${label}<span class="sr-only"> (opens in a new tab)</span></span></a>`;
+  function show() {
+    const it = set[idx];
+    mMedia.innerHTML = it.yt
+      ? `<iframe src="https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&rel=0" title="${esc(it.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+      : `<img src="${it.src}" alt="${esc(it.alt || it.t)}">`;
+    if (motion && !it.yt) gsap.fromTo(mMedia.firstChild, { opacity: 0, scale: .97 }, { opacity: 1, scale: 1, duration: .4, ease: "power2.out" });
+    $("#mTitle").textContent = it.t;
+    $("#mDesc").textContent = it.d || "";
+    mLinks.innerHTML = (it.links || []).map((l) => btn(l[0], l[1])).join("");
+    $$(".step", modal).forEach((b) => { b.hidden = set.length < 2; });
+  }
+  function open(items, i, from) {
+    set = items; idx = i; opener = from;
+    show();
+    modal.showModal();
+    modal.append(cursor); // keep the custom cursor above the dialog's top layer
+    if (lenis) lenis.stop(); else document.body.style.overflow = "hidden";
+  }
+  function step(n) { idx = (idx + n + set.length) % set.length; show(); }
+  modal.addEventListener("close", () => {
+    mMedia.innerHTML = "";
+    document.body.append(cursor);
+    if (lenis) lenis.start(); else document.body.style.overflow = "";
+    if (opener) opener.focus({ preventScroll: true });
+  });
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); });
+  $(".x", modal).addEventListener("click", () => modal.close());
+  $(".prev", modal).addEventListener("click", () => step(-1));
+  $(".next", modal).addEventListener("click", () => step(1));
+  modal.addEventListener("keydown", (e) => {
+    if (set.length < 2) return;
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
+  });
+
+  const credItems = S.credentials.map((c) => ({
+    t: c.t, d: `${c.by}, ${c.on}`, src: `${CRED}${c.id}-cert.webp`, alt: `${c.t} certificate`,
+    links: [c.verify && [c.verify, "Verify"], c.pdf && [CRED + c.pdf, "Open PDF"]].filter(Boolean)
+  }));
+  const awardItems = S.awards.map((a) => ({ t: a.t, d: `${a.by}, ${a.on}`, src: `${CRED}${a.img}.webp`, alt: `${a.t} certificate` }));
+  const artItem = (d) => ({ t: d.t, d: d.d, src: d.full || `assets/design/${d.f}.webp` });
+  $$("#creds .cred").forEach((b) => b.addEventListener("click", () => open(credItems, +b.dataset.i, b)));
+  $$("#awards .cred").forEach((b) => b.addEventListener("click", () => open(awardItems, +b.dataset.i, b)));
+  $$(".gal").forEach((b) => b.addEventListener("click", () => {
+    const visible = $$(".gal").filter((x) => !x.hidden);
+    open(visible.map((x) => artItem(S.design[+x.dataset.i])), visible.indexOf(b), b);
+  }));
+  $$("[data-project]").forEach((b) => b.addEventListener("click", () => {
+    const p = S.projects.find((x) => x.id === b.dataset.project);
+    open([{ t: p.title, d: p.desc, src: p.img }], 0, b);
+  }));
+  $$("[data-yt]").forEach((b) => b.addEventListener("click", () => open([{
+    t: $("h3", b).textContent, d: $("p", b).textContent, yt: b.dataset.yt,
+    links: [["https://youtu.be/" + b.dataset.yt, "Open on YouTube"]]
+  }], 0, b)));
+
+  /* ---------- Copy email ---------- */
+  $("#copyMail").addEventListener("click", async (e) => {
+    const label = $("span", e.currentTarget);
+    try { await navigator.clipboard.writeText("santosjakov@gmail.com"); label.textContent = "Copied"; }
+    catch (err) { label.textContent = "Press Ctrl+C on the address"; }
+    setTimeout(() => { label.textContent = "Copy address"; }, 2000);
+  });
+
+  /* ---------- Hero name: split into letters ---------- */
+  $$(".hero .line").forEach((l) => { l.innerHTML = l.textContent.split("").map((c) => `<i>${c}</i>`).join(""); });
+
+  $(".word").innerHTML = "PORTFOLIO".split("").map((c) => `<i>${c}</i>`).join("");
+
+  if (!motion) { root.classList.add("ready"); startTyping(); return; }
+
+  /* ========== Motion from here down ========== */
+  /* Intro */
+  const begin = () => {
+    root.classList.add("ready");
+    gsap.timeline({ defaults: { ease: "power4.out" } })
+      .from(".word i", { yPercent: 60, opacity: 0, duration: 1.3, stagger: { each: .05, from: "center" }, clearProps: "opacity" }, .05)
+      .from(".halo-glass, .halo-ring", { scale: .2, opacity: 0, duration: 1.6, ease: "expo.out", clearProps: "transform,opacity" }, .3)
+      .from(".halo-glow", { opacity: 0, duration: 1.8, clearProps: "opacity" }, .4)
+      .from(".figure img", { scale: 1.25, yPercent: 14, opacity: 0, duration: 1.7, ease: "expo.out" }, .35)
+      .from(".hello", { x: -30, opacity: 0, duration: 1 }, .8)
+      .from(".hero .line > i", { yPercent: 118, rotate: 7, duration: 1.2, stagger: .05 }, .75)
+      .from([".role", ".intro", ".hero .cta"], { y: 30, opacity: 0, duration: 1, stagger: .1, clearProps: "transform,opacity" }, 1.1)
+      .from(".stats li", { x: 50, opacity: 0, duration: 1, stagger: .12, clearProps: "transform,opacity" }, 1.1)
+      .from(".float-chips .glass", { scale: .4, opacity: 0, duration: 1, stagger: .14, ease: "back.out(1.8)", clearProps: "opacity" }, 1.3)
+      .from(".nav", { y: -70, opacity: 0, duration: 1, clearProps: "transform,opacity" }, .5);
+    setTimeout(startTyping, 1100);
+  };
+  const fonts = document.fonts ? Promise.all([document.fonts.load("80px Anton"), document.fonts.load("700 80px 'Clash Display'")]) : Promise.resolve();
+  Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(begin, begin);
+
+  /* Parallax */
+  const heroST = () => ({ trigger: "#hero", start: "top top", end: "bottom top", scrub: true });
+  gsap.to(".scene", { yPercent: 26, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".figure", { yPercent: 8, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".float-chips", { y: -150, ease: "none", scrollTrigger: heroST() });
+  gsap.to([".hero-text", ".stats"], { y: -90, ease: "none", scrollTrigger: heroST() });
+  if (innerWidth > 900) gsap.to(".word", { scale: 1.12, ease: "none", scrollTrigger: heroST() });
+
+  /* Images drift inside their frames */
+  $$(".pic img, .cover img, .gal img").forEach((im) => gsap.fromTo(im, { yPercent: -4 }, { yPercent: 4, ease: "none", scrollTrigger: { trigger: im.parentElement, start: "top bottom", end: "bottom top", scrub: true } }));
+  if (innerWidth > 900) {
+    gsap.fromTo(".about-side", { y: 90 }, { y: -60, ease: "none", scrollTrigger: { trigger: ".about", start: "top bottom", end: "bottom top", scrub: .6 } });
+    $$(".xp-when").forEach((w) => gsap.fromTo(w, { y: 70 }, { y: -30, ease: "none", scrollTrigger: { trigger: w.parentElement, start: "top bottom", end: "bottom top", scrub: .5 } }));
+  }
+  /* Lead paragraph lights up word by word */
+  const lede = $(".lede");
+  lede.innerHTML = lede.textContent.trim().split(/\s+/).map((w) => `<span>${esc(w)}</span>`).join(" ");
+  gsap.fromTo($$("span", lede), { opacity: .14 }, { opacity: 1, stagger: .06, ease: "none", scrollTrigger: { trigger: lede, start: "top 88%", end: "top 42%", scrub: true } });
+
+  /* Marquees: speed up and lean with scroll velocity */
+  const marquees = $$(".mq").map((el) => {
+    const track = $(".mq-track", el);
+    const set = document.createElement("div");
+    set.className = "mq-set";
+    set.append(...track.childNodes);
+    track.append(set);
+    const copies = Math.max(1, Math.ceil(innerWidth * 1.1 / Math.max(200, set.offsetWidth)));
+    for (let i = 0; i < copies; i++) track.append(set.cloneNode(true));
+    const m = { el, track, set, base: +el.dataset.speed, x: 0, w: 0, on: false, hold: 1 };
+    const size = () => { m.w = set.offsetWidth; };
+    new ResizeObserver(size).observe(set); size();
+    new IntersectionObserver((en) => { m.on = en[0].isIntersecting; }).observe(el);
+    el.addEventListener("pointerenter", () => { m.hold = .18; });
+    el.addEventListener("pointerleave", () => { m.hold = 1; });
+    return m;
+  });
+  let boost = 0;
+  gsap.ticker.add((t, dt) => {
+    const v = lenis ? lenis.velocity : 0;
+    boost += (v - boost) * .12;
+    for (const m of marquees) {
+      if (!m.on || !m.w) continue;
+      m.speed = (m.speed || m.base) + (m.base * m.hold * (1 + Math.min(Math.abs(boost) * .16, 5)) * (boost < -1 ? -1 : 1) - (m.speed || m.base)) * .1;
+      m.x = (((m.x - m.speed * dt / 1000) % m.w) - m.w) % m.w;
+      m.track.style.transform = `translate3d(${m.x.toFixed(2)}px,0,0)`;
+    }
+  });
+
+  $$(".blob-wrap").forEach((b) => gsap.to(b, {
+    y: () => innerHeight * 1.5 * parseFloat(b.dataset.depth), ease: "none",
+    scrollTrigger: { start: 0, end: "max", scrub: 1, invalidateOnRefresh: true }
+  }));
+  if (innerWidth > 900) $$(".title").forEach((t) => {
+    gsap.fromTo(t, { x: 40 }, { x: 0, ease: "none", scrollTrigger: { trigger: t, start: "top bottom", end: "top 62%", scrub: .6 } });
+  });
+
+  /* Reveals */
+  function reveal(sel, from, clear = "transform,opacity") {
+    const els = $$(sel);
+    gsap.set(els, { opacity: 0, ...from });
+    ScrollTrigger.batch(els, {
+      start: "top 90%", once: true,
+      onEnter: (b) => gsap.to(b, { opacity: 1, y: 0, scale: 1, duration: 1, stagger: .09, ease: "power3.out", clearProps: clear })
+    });
+  }
+  reveal(".rv", { y: 56 });
+  reveal(".title, .subtitle", { y: 60 }, "opacity"); // keep the parallax transform on titles
+  reveal(".tile", { y: 80, scale: .95 });
+  reveal(".gal", { y: 46, scale: .92 });
+  reveal(".cred", { y: 50, scale: .95 });
+  reveal(".contact-card", { y: 90, scale: .95 });
+
+  addEventListener("load", () => ScrollTrigger.refresh());
+
+  /* If scrolling stays under about 50fps, drop the costliest glass blur */
+  let frames = 0, spent = 0;
+  gsap.ticker.add((t, dt) => {
+    if (root.classList.contains("lite") || !lenis || Math.abs(lenis.velocity) < 2 || dt > 200) return;
+    frames++; spent += dt;
+    if (frames < 60) return;
+    if (spent / frames > 20) root.classList.add("lite");
+    frames = spent = 0;
+  });
+
+  if (!finePointer) return;
+
+  /* Pointer highlight and tilt */
+  $$(".glass").forEach((g) => {
+    if (g.matches(".modal-panel, .filters, .menu, .halo-glass, .pills *, .ribbon")) return;
+    const s = document.createElement("span");
+    s.className = "sheen"; s.setAttribute("aria-hidden", "true"); s.innerHTML = "<i></i>";
+    g.append(s);
+    const dot = s.firstChild;
+    const sx = gsap.quickTo(dot, "x", { duration: .4, ease: "power2" }), sy = gsap.quickTo(dot, "y", { duration: .4, ease: "power2" });
+    g.addEventListener("pointermove", (e) => { const r = g.getBoundingClientRect(); sx(e.clientX - r.left); sy(e.clientY - r.top); });
+  });
+  $$(".tilt").forEach((el) => {
+    const amt = el.matches(".tile.xl .tile-in") ? 3.5 : 6;
+    const lift = -8;
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      gsap.to(el, { rotateY: x * amt, rotateX: -y * amt, y: lift, transformPerspective: 1000, duration: .5, ease: "power2.out", overwrite: "auto" });
+    });
+    el.addEventListener("pointerleave", () => gsap.to(el, { rotateX: 0, rotateY: 0, y: 0, duration: .9, ease: "elastic.out(1,.6)", overwrite: "auto" }));
+  });
+
+  /* Hero: layers follow the pointer at different depths, letters rise near it */
+  const hero = $("#hero");
+  const layers = $$("[data-mouse]").map((el) => ({ d: +el.dataset.mouse, x: gsap.quickTo(el, "x", { duration: .9, ease: "power3" }), y: gsap.quickTo(el, "y", { duration: .9, ease: "power3" }) }));
+  const letters = $$(".word i").map((el) => ({ el, y: gsap.quickTo(el, "y", { duration: .6, ease: "power3" }) }));
+  hero.addEventListener("pointermove", (e) => {
+    const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5;
+    layers.forEach((l) => { l.x(nx * l.d); l.y(ny * l.d * .6); });
+    letters.forEach((l) => {
+      const c = l.el.offsetLeft + l.el.offsetWidth / 2 + hero.offsetLeft;
+      const near = Math.max(0, 1 - Math.abs(e.clientX - c) / 260);
+      l.y(-34 * near * near * (e.clientY < innerHeight * .62 ? 1 : .25));
+    });
+  });
+  hero.addEventListener("pointerleave", () => { layers.forEach((l) => { l.x(0); l.y(0); }); letters.forEach((l) => l.y(0)); });
+
+  /* Magnetic buttons */
+  $$(".magnetic").forEach((el) => {
+    const inner = $("span", el);
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      gsap.to(el, { x: x * .26, y: y * .34, duration: .45, ease: "power3.out" });
+      if (!el.matches(".mail")) gsap.to(inner, { x: x * .12, y: y * .16, duration: .45, ease: "power3.out" });
+    });
+    el.addEventListener("pointerleave", () => gsap.to([el, inner], { x: 0, y: 0, duration: .9, ease: "elastic.out(1,.45)" }));
+  });
+
+  /* Custom cursor */
+  root.classList.add("has-cursor");
+  const dot = $(".c-dot"), ring = $(".c-ring");
+  const rx = gsap.quickTo(ring, "x", { duration: .42, ease: "power3" }), ry = gsap.quickTo(ring, "y", { duration: .42, ease: "power3" });
+  let first = true;
+  addEventListener("pointermove", (e) => {
+    gsap.set(dot, { x: e.clientX, y: e.clientY });
+    if (first) { gsap.set(ring, { x: e.clientX, y: e.clientY }); first = false; }
+    rx(e.clientX); ry(e.clientY);
+    cursor.classList.add("on");
+    const t = e.target.closest ? e.target : document.body;
+    const tile = !!t.closest("[data-cursor]");
+    cursor.classList.toggle("tile", tile);
+    cursor.classList.toggle("link", !tile && !!t.closest("a, button"));
+  }, { passive: true });
+  addEventListener("pointerdown", () => cursor.classList.add("down"));
+  addEventListener("pointerup", () => cursor.classList.remove("down"));
+  root.addEventListener("pointerleave", () => cursor.classList.remove("on"));
+})();
