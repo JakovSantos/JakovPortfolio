@@ -229,6 +229,14 @@
   $(".x", modal).addEventListener("click", () => modal.close());
   $(".prev", modal).addEventListener("click", () => step(-1));
   $(".next", modal).addEventListener("click", () => step(1));
+  let tx = null;
+  mMedia.addEventListener("touchstart", (e) => { tx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  mMedia.addEventListener("touchend", (e) => {
+    if (tx === null || set.length < 2) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    tx = null;
+  });
   modal.addEventListener("keydown", (e) => {
     if (set.length < 2) return;
     if (e.key === "ArrowLeft") step(-1);
@@ -289,10 +297,11 @@
 
   /* Parallax */
   const heroST = () => ({ trigger: "#hero", start: "top top", end: "bottom top", scrub: true });
-  gsap.to(".scene", { yPercent: 26, ease: "none", scrollTrigger: heroST() });
+  gsap.to(".scene", { yPercent: innerWidth <= 900 ? 12 : 26, ease: "none", scrollTrigger: heroST() });
   gsap.to(".figure", { yPercent: 8, ease: "none", scrollTrigger: heroST() });
-  gsap.to(".float-chips", { y: -150, ease: "none", scrollTrigger: heroST() });
-  gsap.to([".hero-text", ".stats"], { y: -90, ease: "none", scrollTrigger: heroST() });
+  const small = innerWidth <= 900;
+  gsap.to(".float-chips", { y: small ? -90 : -150, ease: "none", scrollTrigger: heroST() });
+  gsap.to(small ? ".hero-text" : [".hero-text", ".stats"], { y: small ? -30 : -90, ease: "none", scrollTrigger: heroST() });
   gsap.to(".word .row:first-child", { xPercent: -14, yPercent: 30, ease: "none", scrollTrigger: heroST() });
   gsap.to(".word .row:last-child", { xPercent: 14, yPercent: 30, ease: "none", scrollTrigger: heroST() });
 
@@ -372,7 +381,13 @@
     frames = spent = 0;
   });
 
-  if (!finePointer) return;
+  if (!finePointer) {
+    /* Touch: the hero name breathes, and cards react as they pass the middle of the screen */
+    gsap.to(".word i", { y: -9, duration: 1.5, ease: "sine.inOut", stagger: { each: .12, repeat: -1, yoyo: true }, delay: 2.6 });
+    const io = new IntersectionObserver((en) => en.forEach((e) => e.target.classList.toggle("in-focus", e.isIntersecting)), { rootMargin: "-42% 0px -42% 0px" });
+    $$(".tile-in, .video, .cred").forEach((el) => io.observe(el));
+    return;
+  }
 
   /* Pointer highlight and tilt */
   $$(".glass").forEach((g) => {
