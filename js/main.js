@@ -202,10 +202,10 @@
   const btn = (href, label) => `<a class="btn glass" href="${href}" target="_blank" rel="noopener noreferrer"><span>${label}<span class="sr-only"> (opens in a new tab)</span></span></a>`;
   function show() {
     const it = set[idx];
-    mMedia.innerHTML = it.yt
-      ? `<iframe src="https://www.youtube-nocookie.com/embed/${it.yt}?autoplay=1&rel=0" title="${esc(it.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+    mMedia.innerHTML = it.embed
+      ? `<iframe src="${esc(it.embed)}" title="${esc(it.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>`
       : `<img src="${it.src}" alt="${esc(it.alt || it.t)}">`;
-    if (motion && !it.yt) gsap.fromTo(mMedia.firstChild, { opacity: 0, scale: .97 }, { opacity: 1, scale: 1, duration: .4, ease: "power2.out" });
+    if (motion && !it.embed) gsap.fromTo(mMedia.firstChild, { opacity: 0, scale: .97 }, { opacity: 1, scale: 1, duration: .4, ease: "power2.out" });
     $("#mTitle").textContent = it.t;
     $("#mDesc").textContent = it.d || "";
     mLinks.innerHTML = (it.links || []).map((l) => btn(l[0], l[1])).join("");
@@ -251,9 +251,9 @@
     const p = S.projects.find((x) => x.id === b.dataset.project);
     open([{ t: p.title, d: p.desc, src: p.img }], 0, b);
   }));
-  $$("[data-yt]").forEach((b) => b.addEventListener("click", () => open([{
-    t: $("h3", b).textContent, d: $("p", b).textContent, yt: b.dataset.yt,
-    links: [["https://youtu.be/" + b.dataset.yt, "Open on YouTube"]]
+  $$("[data-embed]").forEach((b) => b.addEventListener("click", () => open([{
+    t: $("h3", b).textContent, d: $("p", b).textContent, embed: b.dataset.embed,
+    links: [[b.dataset.link, b.dataset.label]]
   }], 0, b)));
 
   /* ---------- Copy email ---------- */
@@ -284,7 +284,7 @@
       .from(".nav", { y: -70, opacity: 0, duration: 1, clearProps: "transform,opacity" }, .5);
     setTimeout(startTyping, 1100);
   };
-  const fonts = document.fonts ? Promise.all([document.fonts.load("800 80px Inter"), document.fonts.load("400 16px Inter")]) : Promise.resolve();
+  const fonts = document.fonts ? Promise.all([document.fonts.load("800 80px Archivo"), document.fonts.load("400 16px Inter")]) : Promise.resolve();
   Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(begin, begin);
 
   /* Parallax */
